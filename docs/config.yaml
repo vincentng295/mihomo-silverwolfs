@@ -1123,6 +1123,14 @@ proxies: # socks5
     server: server
     port: 443
     password: yourpsk
+    # 伪装 SNI：在真正的 TLS 握手前发送带有其他 SNI 的 ClientHello
+    # 适用于 vless、vmess、trojan、anytls（需 TLS 且直连，不能与 tfo、mptcp、dialer-proxy 同用）
+    # spoof-opts:
+    #   sni: www.speedtest.net # 必须与真实 SNI 不同
+    #   method: wrong-sequence # 可选: wrong-sequence(默认), wrong-checksum, wrong-ack, wrong-md5, wrong-timestamp, low-ttl, decoy222
+    #   count: 1 # 伪造包数量（decoy222 忽略）
+    #   ttl: 0 # 仅 low-ttl / decoy222，0 为自动
+    # 除 decoy222 外均需 root/CAP_NET_RAW（Windows 需管理员）；decoy222 仅支持 Linux、Android、Windows
     # client-fingerprint: random # Available: "chrome","firefox","safari","random","none"
     # fingerprint: xxxx # 配置指纹将实现 SSL Pining 效果, 可使用 openssl x509 -noout -fingerprint -sha256 -inform pem -in yourcert.pem 获取
     # 下面两项如果填写则开启 mTLS（需要同时填写）

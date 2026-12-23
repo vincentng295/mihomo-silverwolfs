@@ -66,6 +66,7 @@ type TrojanOption struct {
 	WSOpts            WSOptions        `proxy:"ws-opts,omitempty"`
 	SSOpts            TrojanSSOption   `proxy:"ss-opts,omitempty"`
 	ClientFingerprint string           `proxy:"client-fingerprint,omitempty"`
+	SpoofOpts         SpoofOptions     `proxy:"spoof-opts,omitempty"`
 }
 
 // TrojanSSOption from https://github.com/p4gefau1t/trojan-go/blob/v0.10.6/tunnel/shadowsocks/config.go#L5
@@ -304,6 +305,11 @@ func NewTrojan(option TrojanOption) (*Trojan, error) {
 		hexPassword: trojan.Key(option.Password),
 	}
 	t.dialer = option.NewDialer(t.DialOptions())
+	spoofedDialer, spoofErr := option.SpoofOpts.wrapDialer(t.dialer, option.BasicOption, true, spoofServerName(option.SNI, option.Network, option.WSOpts, option.Server))
+	if spoofErr != nil {
+		return nil, spoofErr
+	}
+	t.dialer = spoofedDialer
 
 	var err error
 	t.echConfig, err = option.ECHOpts.Parse()

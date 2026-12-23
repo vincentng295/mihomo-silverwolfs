@@ -86,6 +86,7 @@ type VmessOption struct {
 	GlobalPadding       bool             `proxy:"global-padding,omitempty"`
 	AuthenticatedLength bool             `proxy:"authenticated-length,omitempty"`
 	ClientFingerprint   string           `proxy:"client-fingerprint,omitempty"`
+	SpoofOpts           SpoofOptions     `proxy:"spoof-opts,omitempty"`
 }
 
 type MKCPOptions struct {
@@ -515,6 +516,11 @@ func NewVmess(option VmessOption) (*Vmess, error) {
 		option: &option,
 	}
 	v.dialer = option.NewDialer(v.DialOptions())
+	spoofedDialer, spoofErr := option.SpoofOpts.wrapDialer(v.dialer, option.BasicOption, option.TLS, spoofServerName(option.ServerName, option.Network, option.WSOpts, option.Server))
+	if spoofErr != nil {
+		return nil, spoofErr
+	}
+	v.dialer = spoofedDialer
 
 	v.echConfig, err = v.option.ECHOpts.Parse()
 	if err != nil {

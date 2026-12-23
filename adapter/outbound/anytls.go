@@ -48,6 +48,7 @@ type AnyTLSOption struct {
 	IdleSessionTimeout       int              `proxy:"idle-session-timeout,omitempty"`
 	MinIdleSession           int              `proxy:"min-idle-session,omitempty"`
 	DisableReuse             bool             `proxy:"disable-reuse,omitempty"`
+	SpoofOpts                SpoofOptions     `proxy:"spoof-opts,omitempty"`
 }
 
 func (t *AnyTLS) DialContext(ctx context.Context, metadata *C.Metadata) (_ C.Conn, err error) {
@@ -109,6 +110,11 @@ func NewAnyTLS(option AnyTLSOption) (*AnyTLS, error) {
 		option: &option,
 	}
 	outbound.dialer = option.NewDialer(outbound.DialOptions())
+	spoofedDialer, spoofErr := option.SpoofOpts.wrapDialer(outbound.dialer, option.BasicOption, true, spoofServerName(option.SNI, "", WSOptions{}, option.Server))
+	if spoofErr != nil {
+		return nil, spoofErr
+	}
+	outbound.dialer = spoofedDialer
 	singDialer := proxydialer.NewSingDialer(outbound.dialer)
 
 	tOption := anytls.ClientConfig{
